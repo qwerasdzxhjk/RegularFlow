@@ -1,0 +1,12 @@
+{
+  "images": "data/DeepGlobe/test/images",
+  "labels": "data/DeepGlobe/test/masks",
+  "base_model": "assets/pretrained_models/t2i_512px_t5_dit.pth",
+  "vae": "assets/stable-diffusion/autoencoder_kl.pth",
+  "adapter": "weights/deepglobe_seed1234",
+  "output": "results/deepglobe_seed1234",
+  "protocol": "paper",
+  "steps": "10",
+  "batch_size": 4,
+  "seed": 1234
+}

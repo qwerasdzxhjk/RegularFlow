@@ -1,0 +1,4 @@
+numpy==1.26.0
+pillow==11.0.0
+opencv-python==4.11.0.86
+scikit-image==0.25.2
