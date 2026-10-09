@@ -54,14 +54,13 @@ def score_masks(label, prediction):
 
 
 @torch.no_grad()
-def predict_scores(model, autoencoder, images, steps=10, guidance_scale=2.0,
-                   tile_size=512, batch_size=4, protocol="legacy"):
+def predict_scores(model, autoencoder, images, steps=10, tile_size=512, batch_size=4):
     tiles, grid_h, grid_w = split_tiles(images, tile_size)
     decoded_batches = []
     for tile_batch in tiles.split(batch_size):
         with torch.cuda.amp.autocast(enabled=images.device.type == "cuda"):
-            source_latent = autoencoder.encode(tile_batch, posterior="mode" if protocol == "paper" else "sample")
-            generated = euler_sample(model, source_latent, steps, guidance_scale, protocol)
+            source_latent = autoencoder.encode(tile_batch, posterior="mode")
+            generated = euler_sample(model, source_latent, steps)
             decoded_batches.append(autoencoder.decode(generated).cpu())
     decoded = torch.cat(decoded_batches)
     scores = (0.5 * (decoded + 1.0)).clamp(0.0, 1.0).mean(dim=1)
@@ -101,9 +100,6 @@ def arguments():
     parser.add_argument("--vae", help="CrossFlow Stable Diffusion VAE checkpoint")
     parser.add_argument("--output", help="New output directory")
     parser.add_argument("--steps", default="10", help="Comma-separated Euler step counts")
-    parser.add_argument("--guidance-scale", type=float, default=2.0)
-    parser.add_argument("--protocol", choices=("paper", "legacy"), default="paper",
-                        help="paper: deterministic VAE and Euler; legacy: original checkpoint evaluation")
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--tile-size", type=int, default=512)
     parser.add_argument("--batch-size", type=int, default=4)
@@ -125,8 +121,6 @@ def arguments():
             parser.error(f"--{name.replace('_', '-')} is required, directly or in --config")
     if args.tile_size != 512:
         parser.error("This checkpoint uses 512-pixel tiles (64-pixel VAE latents)")
-    if args.protocol not in ("paper", "legacy"):
-        parser.error("protocol must be paper or legacy")
     if args.batch_size < 1 or args.max_images < 0:
         parser.error("batch-size must be positive and max-images must be nonnegative")
     if not 0 <= args.threshold <= 1:
@@ -173,8 +167,8 @@ def main():
             raise ValueError("Images within a batch must have equal dimensions; use --batch-size 1")
         batch = torch.stack(batch).to(device)
         for step in steps_list:
-            scores = predict_scores(model, autoencoder, batch, step, args.guidance_scale,
-                                    args.tile_size, args.batch_size, args.protocol)
+            scores = predict_scores(model, autoencoder, batch, step,
+                                    args.tile_size, args.batch_size)
             predictions = (scores > args.threshold).numpy().astype(np.uint8)
             for index, (key, _) in enumerate(batch_items):
                 destination = step_roots[step] / "pred_masks" / f"{key}.png"
@@ -194,12 +188,11 @@ def main():
         "test_keys_sha256": hashlib.sha256("\n".join(key for key, _ in images).encode("utf-8")).hexdigest(),
         "protocol": {
             "seed": args.seed, "batch_size": args.batch_size, "tile_size": args.tile_size,
-            "threshold": args.threshold, "guidance_scale": args.guidance_scale if args.protocol == "legacy" else None,
+            "threshold": args.threshold,
             "vae_scale_factor": args.vae_scale_factor,
-            "inference_protocol": args.protocol,
-            "vae_encoding": "posterior_mode" if args.protocol == "paper" else "posterior_sample",
+            "vae_encoding": "posterior_mode",
             "precision": "cuda_autocast_float16" if device.type == "cuda" else "float32",
-            "rng_order": "image_batch_then_step_budget", "aggregation": "per_input_image_macro_mean",
+            "aggregation": "per_input_image_macro_mean",
         },
         "results": {},
     }

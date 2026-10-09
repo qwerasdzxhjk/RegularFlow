@@ -5,7 +5,6 @@
   "vae": "assets/stable-diffusion/autoencoder_kl.pth",
   "adapter": "weights/deepglobe_seed1234",
   "output": "results/deepglobe_seed1234",
-  "protocol": "paper",
   "steps": "10",
   "batch_size": 4,
   "seed": 1234

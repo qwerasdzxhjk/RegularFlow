@@ -1,8 +1,0 @@
--r requirements-metrics.txt
-torch==2.1.2
-torchvision==0.16.2
-peft==0.5.0
-timm==1.0.20
-einops==0.8.1
-transformers==4.38.0
-accelerate==1.10.1

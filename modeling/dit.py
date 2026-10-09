@@ -2,6 +2,7 @@ import torch
 import torch.nn as nn
 import numpy as np
 import math
+import torch.utils.checkpoint
 from timm.models.vision_transformer import PatchEmbed, Attention, Mlp
 
 def modulate(x, shift, scale):
@@ -96,7 +97,9 @@ class DiTBlock(nn.Module):
         )
 
     def forward(self, x, c):
-        return self._forward(x, c)
+        # Checkpoint the block during training to reduce activation memory.
+        # Under torch.no_grad (inference) checkpoint runs the block directly.
+        return torch.utils.checkpoint.checkpoint(self._forward, x, c)
 
     def _forward(self, x, c):
         shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = (

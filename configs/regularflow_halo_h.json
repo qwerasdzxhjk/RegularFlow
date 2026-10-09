@@ -5,7 +5,6 @@
   "vae": "assets/stable-diffusion/autoencoder_kl.pth",
   "adapter": "weights/halo_h_seed1234",
   "output": "results/halo_h_seed1234",
-  "protocol": "paper",
   "steps": "10",
   "batch_size": 4,
   "seed": 1234
